@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English AI Dialogue Master - Hoa Khuong 2</title>
+    <style>
+        :root { --primary: #005bb7; --green: #27ae60; --orange: #e67e22; --bg: #f4f7f9; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 25px; border-radius: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .card { background: #f8fbff; padding: 20px; border-radius: 20px; border: 1px solid #d6e4f0; margin-bottom: 15px; }
+        h1, h2 { text-align: center; color: var(--primary); margin: 5px 0; }
+        
+        .chat-box { min-height: 200px; background: #fff; border: 2px solid #e2e8f0; border-radius: 25px; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; margin-bottom: 15px; }
+        .ai-voice-msg { font-size: 22px; color: var(--primary); font-weight: bold; margin-bottom: 15px; }
+        .user-text-display { font-size: 18px; color: #555; font-style: italic; min-height: 24px; }
+
+        .btn-main { width: 100%; padding: 18px; border: none; border-radius: 50px; font-size: 20px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-speak { background: var(--primary); color: white; box-shadow: 0 8px 20px rgba(0,91,183,0.3); }
+        .recording { background: #c0392b !important; animation: pulse 1s infinite; }
+        
+        .word-good { color: var(--green); font-weight: bold; margin: 0 3px; }
+        .word-bad { color: var(--orange); font-weight: bold; text-decoration: underline; cursor: pointer; margin: 0 3px; }
+
+        .feedback-area { background: #fffcf0; padding: 15px; border-radius: 15px; border: 1px solid #f9e2b0; margin-top: 15px; display: none; }
+        
+        .certificate { display: none; margin-top: 40px; padding: 50px 20px; border: 15px double #d4af37; background: #fff; text-align: center; }
+        .cert-name { font-size: 40px; color: #1a237e; font-family: 'Times New Roman', serif; font-weight: bold; margin: 15px 0; display: block; }
+        .sign-area { display: flex; justify-content: space-around; margin-top: 60px; font-weight: bold; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+        select, input { width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #cbd5e0; margin-top: 5px; box-sizing: border-box; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎤 English AI Dialogue Master</h1>
+    <h2 style="font-size: 15px; font-weight: normal;">Hoa Khuong 2 Primary School</h2>
+
+    <div class="card" style="display:flex; gap:10px;">
+        <input id="stdName" placeholder="Student Name..." oninput="saveInfo()">
+        <input id="stdClass" placeholder="Class..." oninput="saveInfo()">
+    </div>
+
+    <div class="card">
+        <label><b>Chế độ:</b></label>
+        <select id="modeSel" onchange="changeMode()">
+            <option value="ai-ask">AI Hỏi - Học sinh trả lời (20 Unit)</option>
+            <option value="std-ask">Học sinh hỏi - Alex trả lời (Tự do)</option>
+        </select>
+        <div id="unitBox" style="margin-top:10px;">
+            <label><b>Chọn Unit:</b></label>
+            <select id="unitSel" onchange="changeMode()"></select>
+        </div>
+    </div>
+
+    <div class="chat-box">
+        <div class="ai-voice-msg" id="aiMsg">...</div>
+        <div class="user-text-display" id="userMsg">...</div>
+    </div>
+
+    <button id="btnRec" class="btn-main btn-speak" onclick="startMic()">🎙 NHẤN VÀ NÓI VỚI ALEX</button>
+    
+    <div id="feedbackBox" class="feedback-area">
+        <b>Sửa lỗi phát âm (Chữ cam bấm để nghe):</b>
+        <div id="wordCorrection" style="font-size: 20px; line-height: 2; margin-top: 10px;"></div>
+    </div>
+
+    <div class="certificate" id="cert">
+        <h2 style="color:#b8860b; font-size: 24px;">CERTIFICATE OF ENGLISH DIALOGUE COMPLETION</h2>
+        <p>This certificate is proudly presented to</p>
+        <div class="cert-name" id="cName">...</div>
+        <p id="cDetail" style="font-size: 18px;"></p>
+        <div style="font-size: 45px; margin: 15px;">⭐⭐⭐⭐⭐</div>
+        <p style="font-weight:bold; color:var(--green); font-size: 20px;">🌟 Keep practising English every day! 🌟</p>
+        <div class="sign-area">
+            <div>Mrs Tran Thi Kim Yen</div>
+            <div>Mrs Pham Thi Ngoc Bich</div>
+        </div>
+    </div>
+</div>
+
+<audio id="clap" src="https://www.soundjay.com/human/applause-8.mp3"></audio>
+
+<script>
+// DỮ LIỆU CÂU HỎI 20 UNIT (Lesson 1 & 2)
+const unitData = {
+    1: ["What is your name?", "Where do you live?", "What is your address?", "What's your favourite colour?", "What's your favourite animal?", "What's your favourite food?"],
+    2: ["Do you live in a house or a flat?", "What's your address?", "Who do you live with?", "What's your building like?"],
+    3: ["Where is your friend from?", "What nationality is she?", "What's she like?", "Is she friendly and clever?"],
+    4: ["What do you like doing in your free time?", "What do you do at the weekend?", "Do you like riding your bike?"],
+    5: ["What would you like to be in the future?", "Why would you like to be a doctor?", "Would you like to be a teacher?"],
+    6: ["Where is the computer room?", "How can I get to the library?", "Is the art room on the first floor?"],
+    7: ["What school activity do you like?", "Why do you like doing projects?", "Is solving maths problems fun?"],
+    8: ["Where are the crayons?", "Whose set square is this?", "Are the pencil sharpeners on the table?"],
+    9: ["Were you at the campsite last week?", "What did you do yesterday?", "Did you watch the fish at the aquarium?"],
+    10: ["Did you go to Ba Na Hills?", "What did you do there?", "Did you visit the old buildings?"],
+    11: ["What did your family do in Ha Long Bay?", "Did you take a boat trip?", "Did you eat seafood?"],
+    12: ["What will you do for Tet?", "Where will you go at Tet?", "Will you make banh chung?"],
+    13: ["What will you do on Children's Day?", "What food and drinks will you have at the party?"],
+    14: ["How do you stay healthy?", "How often do you do morning exercise?", "Do you do yoga?"],
+    15: ["What's the matter with you?", "Should I go to the dentist?", "What should I do for a headache?"],
+    16: ["What's the weather like in summer?", "What do you usually wear in winter?", "Is it cold in autumn?"],
+    17: ["Who are the main characters in the story?", "What is the fox like?", "How did the crow sing?"],
+    18: ["Where do you want to visit?", "How can I get to Dragon Bridge?", "Can I get there by bus?"],
+    19: ["What do you think of Hoi An Old Town?", "How far is it from Da Nang to Hoi An?"],
+    20: ["Where are you going to visit this summer?", "What are you going to do there?"]
+};
+
+// TRÍ TUỆ CỦA ALEX (Student from UK)
+const alexAnswers = {
+    "name": "My name is Alex. I'm 11 years old. Nice to meet you!",
+    "from": "I come from London, the capital city of England. It's a very busy city!",
+    "how are you": "I'm great! I'm enjoying my English practice with you. How are you?",
+    "old": "I'm 11 years old, I'm in grade 5 just like you!",
+    "future": "In the future, I'd like to be a pilot because I want to fly planes and visit many countries.",
+    "weather": "In London it's often rainy, but today it's very nice. What's the weather like where you are?",
+    "hobby": "I love playing football and surfing the Internet in my free time. Do you like sports?",
+    "tet": "I love Tet! I like making banh chung and getting lucky money from my grandparents.",
+    "food": "I love fish and chips, and I also like Vietnamese Pho very much!",
+    "address": "I live at 10 Downing Street in London. It's a very famous house!",
+    "school": "My school is quite big. My favourite subject is English. What about yours?",
+    "thank": "You're very welcome! Your English is excellent."
+};
+
+const unitSel = document.getElementById('unitSel');
+for(let i=1; i<=20; i++) unitSel.innerHTML += `<option value="${i}">Unit ${i}</option>`;
+
+let currentQIdx = 0;
+let isRecording = false;
+let chatCount = 0;
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+recognition.lang = 'en-US';
+
+function saveInfo() {
+    localStorage.setItem('n', document.getElementById('stdName').value);
+    localStorage.setItem('c', document.getElementById('stdClass').value);
+}
+
+window.onload = () => {
+    document.getElementById('stdName').value = localStorage.getItem('n') || "";
+    document.getElementById('stdClass').value = localStorage.getItem('c') || "";
+    changeMode();
+};
+
+function changeMode() {
+    currentQIdx = 0; chatCount = 0;
+    document.getElementById('cert').style.display = 'none';
+    document.getElementById('feedbackBox').style.display = 'none';
+    const mode = document.getElementById('modeSel').value;
+    document.getElementById('unitBox').style.display = (mode === 'ai-ask') ? 'block' : 'none';
+    
+    if(mode === 'ai-ask') {
+        document.getElementById('aiMsg').innerText = unitData[unitSel.value][0];
+    } else {
+        document.getElementById('aiMsg').innerText = "Hi! I'm Alex. Ask me anything you want!";
+    }
+    speakAI(document.getElementById('aiMsg').innerText);
+}
+
+function startMic() {
+    if(isRecording) return;
+    recognition.start();
+    document.getElementById('btnRec').classList.add('recording');
+    document.getElementById('btnRec').innerText = "🛑 ALEX IS LISTENING...";
+    isRecording = true;
+}
+
+recognition.onresult = (e) => {
+    const said = e.results[0][0].transcript;
+    const conf = e.results[0][0].confidence;
+    document.getElementById('userMsg').innerText = said;
+    handleResponse(said, conf);
+};
+
+recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('btnRec').classList.remove('recording');
+    document.getElementById('btnRec').innerText = "🎙 NHẤN VÀ NÓI VỚI ALEX";
+};
+
+function handleResponse(said, conf) {
+    const mode = document.getElementById('modeSel').value;
+    let reply = "";
+
+    if(mode === 'ai-ask') {
+        currentQIdx++;
+        if(currentQIdx < unitData[unitSel.value].length) {
+            reply = unitData[unitSel.value][currentQIdx];
+            setTimeout(() => { 
+                document.getElementById('aiMsg').innerText = reply; 
+                speakAI(reply); 
+            }, 1500);
+        } else {
+            setTimeout(showCert, 1000);
+        }
+    } else {
+        chatCount++;
+        const lower = said.toLowerCase();
+        reply = "That sounds cool! Can you tell me more about that?"; // Câu trả lời mặc định nếu không khớp từ khóa
+        for (let k in alexAnswers) {
+            if(lower.includes(k)) { reply = alexAnswers[k]; break; }
+        }
+        document.getElementById('aiMsg').innerText = reply;
+        speakAI(reply);
+        if(chatCount >= 4) setTimeout(showCert, 2000);
+    }
+    showFeedback(said, conf);
+}
+
+function showFeedback(said, conf) {
+    document.getElementById('feedbackBox').style.display = 'block';
+    let html = "";
+    said.split(" ").forEach(w => {
+        if(conf > 0.86) html += `<span class="word-good">${w}</span> `;
+        else html += `<span class="word-bad" onclick="speakAI('${w}')">${w}</span> `;
+    });
+    document.getElementById('wordCorrection').innerHTML = html;
+}
+
+function speakAI(t) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'en-GB'; u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+}
+
+function showCert() {
+    document.getElementById('clap').play();
+    const cert = document.getElementById('cert');
+    cert.style.display = 'block';
+    document.getElementById('cName').innerText = document.getElementById('stdName').value || "Amazing Student";
+    document.getElementById('cDetail').innerText = "Class: " + (document.getElementById('stdClass').value || "5") + " | " + 
+        (document.getElementById('modeSel').value === 'ai-ask' ? "Unit " + unitSel.value : "Free Conversation");
+    cert.scrollIntoView({behavior: 'smooth'});
+}
+</script>
+</body>
+</html>
